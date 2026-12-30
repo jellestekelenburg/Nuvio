@@ -55,6 +55,7 @@
     --color-file-row-selected: var(--file-row-selected);
     --color-file-row-selected-hover: var(--file-row-selected-hover);
     --color-file-border: var(--file-border);
+    --color-file-control-border: var(--file-control-border);
     --color-file-foreground: var(--file-foreground);
     --color-file-header-foreground: var(--file-header-foreground);
     --color-file-muted-foreground: var(--file-muted-foreground);
@@ -148,9 +149,10 @@
     --file-row-selected: hsl(214.3 100% 96.9%);
     --file-row-selected-hover: hsl(214.3 94.6% 92.7%);
     --file-border: hsl(220 13% 91%);
+    --file-control-border: hsl(220 9% 48%);
     --file-foreground: hsl(221 39.3% 11%);
     --file-header-foreground: hsl(215 13.8% 34.1%);
-    --file-muted-foreground: hsl(218 10.6% 64.9%);
+    --file-muted-foreground: hsl(218 10.6% 40%);
     --file-icon: hsl(220 8.9% 46.1%);
 }
 
@@ -191,16 +193,17 @@
 
     /* Shared file browser palette (/my-files and /trash). */
     --file-toolbar: hsl(240 5.9% 10%);
-    --file-table-header: hsl(240 5.9% 10%);
+    --file-table-header: hsl(240 5% 13%);
     --file-row: hsl(240 5.9% 10%);
-    --file-row-hover: hsl(226 57% 21%);
-    --file-row-selected: hsl(240 3.7% 15.9%);
-    --file-row-selected-hover: hsl(240 5.2% 33.9%);
-    --file-border: hsl(0 0% 100% / 20%);
-    --file-foreground: hsl(0 0% 100%);
-    --file-header-foreground: hsl(0 0% 100%);
-    --file-muted-foreground: hsl(218 10.6% 64.9%);
-    --file-icon: hsl(220 8.9% 46.1%);
+    --file-row-hover: hsl(240 4.5% 15%);
+    --file-row-selected: hsl(220 32% 19%);
+    --file-row-selected-hover: hsl(220 30% 24%);
+    --file-border: hsl(240 4% 21%);
+    --file-control-border: hsl(220 10% 62%);
+    --file-foreground: hsl(0 0% 96%);
+    --file-header-foreground: hsl(220 9% 77%);
+    --file-muted-foreground: hsl(218 10.6% 70%);
+    --file-icon: hsl(220 8.9% 67%);
 }
 
 @layer base {

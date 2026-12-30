@@ -113,7 +113,7 @@ function rename() {
                     />
                     <span
                         v-if="extension"
-                        class="inline-flex items-center rounded-r-md border border-l-0 bg-gray-50 px-3 text-sm text-gray-500 dark:bg-gray-800 dark:text-gray-300"
+                        class="inline-flex items-center rounded-r-md border border-l-0 bg-muted px-3 text-sm text-muted-foreground"
                     >
                         {{ extension }}
                     </span>

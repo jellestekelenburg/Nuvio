@@ -30,7 +30,7 @@ watch(isOpen, (open) => {
             <slot />
         </ContextMenuTrigger>
         <ContextMenuContent
-            class="z-50 min-w-44 rounded-md border bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-800"
+            class="z-50 min-w-44 rounded-md border border-file-border bg-popover p-1 text-popover-foreground shadow-lg"
             @contextmenu.stop.prevent
         >
             <CreateNewMenuContent
@@ -38,12 +38,10 @@ watch(isOpen, (open) => {
                 @create-folder-select="pendingAction = 'create-folder'"
             />
 
-            <div
-                class="my-1 border-b border-gray-200 dark:border-gray-700"
-            ></div>
+            <div class="my-1 border-b border-file-border"></div>
 
             <ContextMenuItem
-                class="flex cursor-pointer items-center gap-2 rounded-sm border border-transparent p-2 text-sm outline-none hover:border-gray-300 hover:bg-gray-100 focus:bg-gray-100 dark:text-white dark:hover:bg-gray-700 dark:focus:bg-gray-700"
+                class="flex cursor-pointer items-center gap-2 rounded-sm p-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
                 @select="pendingAction = 'rename'"
             >
                 <SquarePen class="size-4" />
@@ -51,7 +49,7 @@ watch(isOpen, (open) => {
             </ContextMenuItem>
 
             <ContextMenuItem
-                class="flex cursor-pointer items-center gap-2 rounded-sm border border-transparent p-2 text-sm outline-none hover:border-gray-300 hover:bg-gray-100 focus:bg-gray-100 dark:text-white dark:hover:bg-gray-700 dark:focus:bg-gray-700"
+                class="flex cursor-pointer items-center gap-2 rounded-sm p-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
                 @select="pendingAction = 'details'"
             >
                 <InfoIcon class="size-4" />
