@@ -15,11 +15,18 @@ type FileListItem = {
 const props = withDefaults(
     defineProps<{
         ancestors?: { data: FileListItem[] };
+        activeDropTargetId?: number | null;
     }>(),
     {
         ancestors: () => ({ data: [] }),
+        activeDropTargetId: null,
     },
 );
+const emit = defineEmits<{
+    targetDragOver: [event: DragEvent, id: number];
+    targetDragLeave: [event: DragEvent, id: number];
+    targetDrop: [event: DragEvent, id: number];
+}>();
 </script>
 
 <template>
@@ -28,7 +35,15 @@ const props = withDefaults(
             <li
                 v-for="ans of props.ancestors.data"
                 :key="ans.id"
-                class="inline-flex items-center"
+                class="inline-flex items-center rounded-sm"
+                :class="
+                    activeDropTargetId === ans.id
+                        ? 'bg-file-row-selected-hover outline-2 outline-primary'
+                        : ''
+                "
+                @dragover="emit('targetDragOver', $event, ans.id)"
+                @dragleave="emit('targetDragLeave', $event, ans.id)"
+                @drop="emit('targetDrop', $event, ans.id)"
             >
                 <Link
                     v-if="!ans.parent_id"
