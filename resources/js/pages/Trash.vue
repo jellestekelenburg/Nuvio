@@ -223,7 +223,7 @@ onBeforeUnmount(() => {
             </div>
 
             <CreateNewContextMenu @create-folder="showCreateFolderModal">
-                <div class="min-h-0 flex-1 overflow-auto">
+                <div class="min-h-0 flex-1 overflow-auto bg-file-row">
                     <table class="relative min-w-full">
                         <thead class="border-b border-file-border">
                             <tr>
@@ -232,6 +232,8 @@ onBeforeUnmount(() => {
                                 >
                                     <Checkbox
                                         v-model="allSelected"
+                                        class="border-file-control-border"
+                                        aria-label="Select all files and folders"
                                         @update:model-value="onSelectAllChange"
                                     >
                                     </Checkbox>
@@ -275,6 +277,8 @@ onBeforeUnmount(() => {
                                         :model-value="
                                             allSelected || !!selected[file.id]
                                         "
+                                        class="border-file-control-border"
+                                        :aria-label="`Select ${file.name}`"
                                     />
                                 </td>
                                 <td
@@ -284,7 +288,7 @@ onBeforeUnmount(() => {
                                     {{ file.name }}
                                 </td>
                                 <td
-                                    class="px-6 py-4 text-sm font-medium whitespace-nowrap text-file-foreground"
+                                    class="px-6 py-4 text-sm whitespace-nowrap text-file-muted-foreground"
                                 >
                                     {{ file.size }}
                                 </td>

@@ -452,14 +452,21 @@ onBeforeUnmount(() => {
             </div>
 
             <CreateNewContextMenu @create-folder="showCreateFolderModal">
-                <div ref="scrollContainer" class="min-h-0 flex-1 overflow-auto">
+                <div
+                    ref="scrollContainer"
+                    class="min-h-0 flex-1 overflow-auto bg-file-row"
+                >
                     <table class="relative min-w-full">
                         <thead class="border-b border-file-border">
                             <tr>
                                 <th
                                     class="sticky top-0 z-10 w-6 bg-file-table-header py-4 ps-6 text-start text-sm font-medium"
                                 >
-                                    <Checkbox v-model="selectAllState">
+                                    <Checkbox
+                                        v-model="selectAllState"
+                                        class="border-file-control-border"
+                                        aria-label="Select all files and folders"
+                                    >
                                     </Checkbox>
                                 </th>
                                 <th
@@ -534,6 +541,8 @@ onBeforeUnmount(() => {
                                     >
                                         <Checkbox
                                             :model-value="isSelected(file)"
+                                            class="border-file-control-border"
+                                            :aria-label="`Select ${file.name}`"
                                         />
                                     </td>
                                     <td
@@ -543,17 +552,17 @@ onBeforeUnmount(() => {
                                         {{ file.name }}
                                     </td>
                                     <td
-                                        class="px-6 py-4 text-sm font-medium whitespace-nowrap text-file-foreground"
+                                        class="px-6 py-4 text-sm whitespace-nowrap text-file-muted-foreground"
                                     >
                                         {{ file.owner }}
                                     </td>
                                     <td
-                                        class="px-6 py-4 text-sm font-medium whitespace-nowrap text-file-foreground"
+                                        class="px-6 py-4 text-sm whitespace-nowrap text-file-muted-foreground"
                                     >
                                         {{ file.updated_at }}
                                     </td>
                                     <td
-                                        class="px-6 py-4 text-sm font-medium whitespace-nowrap text-file-foreground"
+                                        class="px-6 py-4 text-sm whitespace-nowrap text-file-muted-foreground"
                                     >
                                         {{ file.size }}
                                     </td>

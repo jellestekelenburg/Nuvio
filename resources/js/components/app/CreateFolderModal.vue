@@ -62,7 +62,7 @@ function closeModal() {
     >
         <DialogContent class="rounded-xl sm:max-w-md">
             <DialogHeader>
-                <DialogTitle class="text-zinc-800">Create Folder</DialogTitle>
+                <DialogTitle>Create Folder</DialogTitle>
             </DialogHeader>
 
             <div class="mt-2">

@@ -17,12 +17,12 @@ const emit = defineEmits<{
     <component
         :is="props.itemComponent"
         @select="emit('create-folder-select')"
-        class="cursor-pointer rounded-sm border border-transparent p-2 text-sm hover:border-gray-300 hover:bg-gray-100"
+        class="cursor-pointer rounded-sm p-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
     >
         Create Folder
     </component>
 
-    <div class="my-1 border-b border-gray-200 dark:border-gray-700"></div>
+    <div class="my-1 border-b border-file-border"></div>
 
     <FileUploadMenuItem :item-component="props.itemComponent" />
     <FolderUploadMenuItem :item-component="props.itemComponent" />

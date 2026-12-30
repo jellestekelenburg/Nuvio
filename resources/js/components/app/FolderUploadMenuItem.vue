@@ -17,7 +17,7 @@ function onChange(event: Event) {
     <component
         component
         :is="props.itemComponent"
-        class="relative cursor-pointer rounded-sm border border-transparent p-2 text-sm hover:border-gray-300 hover:bg-gray-100"
+        class="relative cursor-pointer rounded-sm p-2 text-sm outline-none focus-within:bg-accent focus-within:text-accent-foreground hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
     >
         Upload Folder
 

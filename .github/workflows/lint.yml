@@ -48,6 +48,8 @@ jobs:
         run: npx eslint .
       - name: Frontend type check
         run: npx vue-tsc --noEmit
+      - name: Frontend regression tests
+        run: node --test tests/Frontend/*.test.mjs
       - name: Composer audit
         run: composer audit --locked --abandoned=fail
       - name: npm audit

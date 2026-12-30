@@ -74,14 +74,14 @@ function formatBytes(bytes: number): string {
         class="fixed inset-0 z-99999 flex h-screen w-screen flex-col items-center justify-center bg-black/80 p-6"
     >
         <div
-            class="flex w-160 max-w-full flex-col rounded-xl border border-border bg-white p-6 text-zinc-950"
+            class="flex w-160 max-w-full flex-col rounded-xl border border-border bg-card p-6 text-card-foreground"
         >
-            <h4 class="text-xl font-bold text-zinc-800">Upload progress</h4>
+            <h4 class="text-xl font-bold">Upload progress</h4>
             <div class="flex flex-wrap justify-between gap-x-6">
-                <p class="text-sm text-zinc-500">
+                <p class="text-sm text-muted-foreground">
                     Please wait until the upload is completed
                 </p>
-                <p class="text-sm text-zinc-500">
+                <p class="text-sm text-muted-foreground">
                     Uploading {{ summary.total_files }}
                     {{ summary.total_files > 1 ? 'files' : 'file' }}
                 </p>
@@ -95,7 +95,7 @@ function formatBytes(bytes: number): string {
                     :style="{ width: `${summary.average_progress}%` }"
                 ></div>
             </div>
-            <div class="flex justify-end gap-2 text-xs text-zinc-400">
+            <div class="flex justify-end gap-2 text-xs text-muted-foreground">
                 <span>{{ summary.total_size }}</span>
             </div>
         </div>
@@ -106,12 +106,12 @@ function formatBytes(bytes: number): string {
 @reference '#app.css';
 
 .upload-bar {
-    background: var(--color-gray-200);
+    background: var(--muted);
     background-image: linear-gradient(
         90deg,
-        var(--color-gray-100) 0%,
-        var(--color-gray-300) 50%,
-        var(--color-gray-100) 100%
+        var(--muted) 0%,
+        var(--border) 50%,
+        var(--muted) 100%
     );
     background-size: 200% 100%;
     animation: animateBar 2s ease-in-out infinite;

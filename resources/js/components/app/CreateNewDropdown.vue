@@ -46,7 +46,7 @@ watch(isOpen, (open) => {
                 Create New
             </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="w-42">
+        <DropdownMenuContent align="end" class="w-42 border-file-border">
             <CreateNewMenuContent
                 :item-component="DropdownMenuItem"
                 @create-folder-select="handleCreateFolderSelect"

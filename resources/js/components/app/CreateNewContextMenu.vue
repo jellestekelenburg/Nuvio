@@ -36,7 +36,7 @@ watch(isOpen, (open) => {
         </ContextMenuTrigger>
 
         <ContextMenuContent
-            class="w-42 rounded-md border bg-white p-1 shadow-lg"
+            class="z-50 w-42 rounded-md border border-file-border bg-popover p-1 text-popover-foreground shadow-lg"
             @contextmenu.stop.prevent
         >
             <CreateNewMenuContent

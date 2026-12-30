@@ -156,7 +156,7 @@ function resetUploadPanel() {
         <template v-if="dragOver">
             <div class="flex w-full items-center justify-center">
                 <div
-                    class="rounded-xl border-2 border-dotted border-gray-300 p-12 text-gray-700 lg:p-16"
+                    class="rounded-xl border-2 border-dotted border-file-control-border bg-file-toolbar p-12 text-file-foreground lg:p-16"
                 >
                     Drop Files here to upload!
                 </div>

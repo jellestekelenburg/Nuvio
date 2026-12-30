@@ -40,7 +40,7 @@ function close() {
                 <div class="mt-2">
                     <div class="grid grid-cols-[8rem_auto]">
                         <div
-                            class="flex flex-col rounded-sm bg-gray-100 text-end text-sm [&_p]:p-3 [&_p]:not-last:border-b"
+                            class="flex flex-col rounded-sm bg-muted text-end text-sm text-muted-foreground [&_p]:border-border [&_p]:p-3 [&_p]:not-last:border-b"
                         >
                             <p>Name</p>
                             <p v-if="file?.type">File type</p>
@@ -52,7 +52,7 @@ function close() {
                             <p>Last updated by</p>
                         </div>
                         <div
-                            class="flex min-w-0 flex-col rounded-sm text-sm [&_p]:truncate [&_p]:p-3 [&_p]:not-last:border-b"
+                            class="flex min-w-0 flex-col rounded-sm text-sm [&_p]:truncate [&_p]:border-border [&_p]:p-3 [&_p]:not-last:border-b"
                         >
                             <p :title="file?.name">{{ file?.name }}</p>
                             <p v-if="file?.type">{{ file?.type }}</p>
