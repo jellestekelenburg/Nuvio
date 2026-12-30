@@ -1,123 +1,142 @@
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
 import { Eye, EyeOff, LockKeyhole, RefreshCw } from '@lucide/vue';
-import { nextTick, onMounted, ref, useTemplateRef } from 'vue';
+import { ref } from 'vue';
 import AlertError from '@/components/AlertError.vue';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { Spinner } from '@/components/ui/spinner';
 import { useTwoFactorAuth } from '@/composables/useTwoFactorAuth';
 import { regenerateRecoveryCodes } from '@/routes/two-factor';
 
 const { recoveryCodesList, fetchRecoveryCodes, errors } = useTwoFactorAuth();
-const isRecoveryCodesVisible = ref<boolean>(false);
-const recoveryCodeSectionRef = useTemplateRef('recoveryCodeSectionRef');
+const isRecoveryCodesVisible = ref(false);
+const loading = ref(false);
 
-const toggleRecoveryCodesVisibility = async () => {
-    if (!isRecoveryCodesVisible.value && !recoveryCodesList.value.length) {
+const loadCodes = async () => {
+    loading.value = true;
+    try {
         await fetchRecoveryCodes();
-    }
-
-    isRecoveryCodesVisible.value = !isRecoveryCodesVisible.value;
-
-    if (isRecoveryCodesVisible.value) {
-        await nextTick();
-        recoveryCodeSectionRef.value?.scrollIntoView({ behavior: 'smooth' });
+    } finally {
+        loading.value = false;
     }
 };
 
-onMounted(async () => {
-    if (!recoveryCodesList.value.length) {
-        await fetchRecoveryCodes();
+const toggleRecoveryCodesVisibility = async () => {
+    isRecoveryCodesVisible.value = !isRecoveryCodesVisible.value;
+
+    if (isRecoveryCodesVisible.value) {
+        await loadCodes();
+    } else {
+        recoveryCodesList.value = [];
     }
-});
+};
 </script>
 
 <template>
-    <Card class="w-full">
-        <CardHeader>
-            <CardTitle class="flex gap-3">
-                <LockKeyhole class="size-4" />2FA Recovery Codes
-            </CardTitle>
-            <CardDescription>
-                Recovery codes let you regain access if you lose your 2FA
-                device. Store them in a secure password manager.
-            </CardDescription>
-        </CardHeader>
-        <CardContent>
+    <section class="rounded-xl border bg-card p-4 sm:p-6">
+        <div class="flex items-start gap-3">
             <div
-                class="flex flex-col gap-3 select-none sm:flex-row sm:items-center sm:justify-between"
+                class="flex size-11 shrink-0 items-center justify-center rounded-lg border bg-muted text-muted-foreground"
             >
-                <Button @click="toggleRecoveryCodesVisibility" class="w-fit">
-                    <component
-                        :is="isRecoveryCodesVisible ? EyeOff : Eye"
-                        class="size-4"
-                    />
-                    {{ isRecoveryCodesVisible ? 'Hide' : 'View' }} Recovery
-                    Codes
-                </Button>
+                <LockKeyhole class="size-5" aria-hidden="true" />
+            </div>
+            <div class="min-w-0">
+                <h2 class="font-semibold">Recovery codes</h2>
+                <p class="mt-1 text-sm leading-relaxed text-muted-foreground">
+                    If you lose access to your authenticator, use a recovery
+                    code to sign in. Save them in a secure password manager.
+                </p>
+            </div>
+        </div>
 
-                <Form
-                    v-if="isRecoveryCodesVisible && recoveryCodesList.length"
-                    v-bind="regenerateRecoveryCodes.form()"
-                    method="post"
-                    :options="{ preserveScroll: true }"
-                    @success="fetchRecoveryCodes"
-                    #default="{ processing }"
-                >
-                    <Button
-                        variant="secondary"
-                        type="submit"
-                        :disabled="processing"
-                    >
-                        <RefreshCw /> Regenerate Codes
-                    </Button>
-                </Form>
-            </div>
-            <div
-                :class="[
-                    'relative overflow-hidden transition-all duration-300',
-                    isRecoveryCodesVisible
-                        ? 'h-auto opacity-100'
-                        : 'h-0 opacity-0',
-                ]"
+        <div class="mt-5 border-t pt-4">
+            <Button
+                variant="outline"
+                class="w-full sm:w-auto"
+                :aria-expanded="isRecoveryCodesVisible"
+                aria-controls="recovery-codes-panel"
+                :disabled="loading"
+                @click="toggleRecoveryCodesVisibility"
             >
-                <div v-if="errors?.length" class="mt-6">
-                    <AlertError :errors="errors" />
-                </div>
-                <div v-else class="mt-3 space-y-3">
+                <component
+                    :is="isRecoveryCodesVisible ? EyeOff : Eye"
+                    aria-hidden="true"
+                />
+                {{ isRecoveryCodesVisible ? 'Hide' : 'View' }} recovery codes
+            </Button>
+
+            <div id="recovery-codes-panel" v-show="isRecoveryCodesVisible">
+                <div
+                    v-if="isRecoveryCodesVisible"
+                    class="mt-4 space-y-4"
+                    :aria-busy="loading"
+                >
                     <div
-                        ref="recoveryCodeSectionRef"
-                        class="grid gap-1 rounded-lg bg-muted p-4 font-mono text-sm"
+                        v-if="loading"
+                        class="flex items-center gap-2 rounded-lg border bg-muted/50 p-4 text-sm text-muted-foreground"
+                        role="status"
                     >
-                        <div v-if="!recoveryCodesList.length" class="space-y-2">
-                            <div
-                                v-for="n in 8"
-                                :key="n"
-                                class="h-4 animate-pulse rounded bg-muted-foreground/20"
-                            ></div>
-                        </div>
-                        <div
-                            v-else
-                            v-for="(code, index) in recoveryCodesList"
-                            :key="index"
-                        >
-                            {{ code }}
-                        </div>
+                        <Spinner />
+                        Loading recovery codes…
                     </div>
-                    <p class="text-xs text-muted-foreground select-none">
-                        Each recovery code can be used once to access your
-                        account and will be removed after use. If you need more,
-                        click
-                        <span class="font-bold">Regenerate Codes</span> above.
-                    </p>
+                    <div v-else-if="errors.length" class="space-y-3">
+                        <AlertError :errors="errors" />
+                        <Button
+                            variant="outline"
+                            type="button"
+                            @click="loadCodes"
+                        >
+                            Try again
+                        </Button>
+                    </div>
+                    <template v-else>
+                        <ul
+                            v-if="recoveryCodesList.length"
+                            class="grid grid-cols-1 gap-2 rounded-lg border bg-muted/40 p-3 font-mono text-sm sm:grid-cols-2 sm:p-4"
+                        >
+                            <li
+                                v-for="code in recoveryCodesList"
+                                :key="code"
+                                class="rounded bg-background px-2 py-1.5 break-all"
+                            >
+                                {{ code }}
+                            </li>
+                        </ul>
+                        <p
+                            v-else
+                            class="rounded-lg border bg-muted/40 p-4 text-sm text-muted-foreground"
+                        >
+                            No recovery codes remain. Regenerate codes to regain
+                            a backup sign-in method.
+                        </p>
+                        <p
+                            class="text-xs leading-relaxed text-muted-foreground"
+                        >
+                            Each recovery code can be used once. Regenerating
+                            codes replaces all of your existing codes, including
+                            those you have already saved.
+                        </p>
+                        <Form
+                            v-bind="regenerateRecoveryCodes.form()"
+                            method="post"
+                            :options="{ preserveScroll: true }"
+                            @success="loadCodes"
+                            #default="{ processing }"
+                        >
+                            <Button
+                                variant="outline"
+                                type="submit"
+                                class="w-full sm:w-auto"
+                                :disabled="processing || loading"
+                            >
+                                <Spinner v-if="processing" />
+                                <RefreshCw v-else aria-hidden="true" />
+                                Regenerate codes
+                            </Button>
+                        </Form>
+                    </template>
                 </div>
             </div>
-        </CardContent>
-    </Card>
+        </div>
+    </section>
 </template>
