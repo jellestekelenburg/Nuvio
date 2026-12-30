@@ -21,9 +21,9 @@ onMounted(() => {
         return;
     }
 
-    const scrollOptions = {
+    const scrollOptions: NonNullable<Parameters<typeof scroll>[1]> = {
         target: heroSection.value,
-        offset: ['start start', 'end start'] as const,
+        offset: ['start start', 'end start'],
     };
 
     stopScrollAnimations.push(

@@ -13,7 +13,7 @@ const props = defineProps<{
 const isLoading = ref(false);
 const loadingAnimation = ref('.');
 
-const page = usePage();
+const page = usePage<{ folder?: { id: number } | null }>();
 
 function downloadFiles() {
     if (isLoading.value) {
@@ -31,7 +31,9 @@ function downloadFiles() {
     const p = new URLSearchParams();
     const parentId = page.props.folder?.id;
 
-    p.append('parent_id', String(parentId));
+    if (parentId != null) {
+        p.append('parent_id', String(parentId));
+    }
 
     if (props.downloadAll) {
         p.append('all', '1');

@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import type * as events from 'node:events';
 import { emitter, FILE_UPLOAD_STARTED } from '@/composables/event-bus';
 
 const props = defineProps<{
     itemComponent: any;
 }>();
-function onChange(ev: events) {
-    emitter.emit(FILE_UPLOAD_STARTED, ev.target.files);
+function onChange(event: Event) {
+    const input = event.currentTarget;
+
+    if (input instanceof HTMLInputElement && input.files?.length) {
+        emitter.emit(FILE_UPLOAD_STARTED, input.files);
+    }
 }
 </script>
 
