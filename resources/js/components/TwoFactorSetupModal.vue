@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
-import { Check, Copy, ScanLine } from '@lucide/vue';
+import { Check, Copy, ScanLine, ShieldCheck } from '@lucide/vue';
 import { useClipboard } from '@vueuse/core';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import AlertError from '@/components/AlertError.vue';
@@ -13,13 +13,14 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import {
     InputOTP,
     InputOTPGroup,
     InputOTPSlot,
 } from '@/components/ui/input-otp';
+import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { useAppearance } from '@/composables/useAppearance';
 import { useTwoFactorAuth } from '@/composables/useTwoFactorAuth';
 import { confirm } from '@/routes/two-factor';
 import type { TwoFactorConfigContent } from '@/types';
@@ -29,54 +30,69 @@ type Props = {
     twoFactorEnabled: boolean;
 };
 
-const { resolvedAppearance } = useAppearance();
-
 const props = defineProps<Props>();
 const isOpen = defineModel<boolean>('isOpen');
 
 const { copy, copied } = useClipboard();
-const { qrCodeSvg, manualSetupKey, clearSetupData, fetchSetupData, errors } =
-    useTwoFactorAuth();
+const {
+    qrCodeSvg,
+    manualSetupKey,
+    hasSetupData,
+    clearSetupData,
+    fetchSetupData,
+    errors,
+} = useTwoFactorAuth();
 
 const showVerificationStep = ref(false);
-const code = ref<string>('');
-
+const setupLoading = ref(false);
+const code = ref('');
 const pinInputContainerRef = useTemplateRef('pinInputContainerRef');
 
 const modalConfig = computed<TwoFactorConfigContent>(() => {
     if (props.twoFactorEnabled) {
         return {
-            title: 'Two-Factor Authentication Enabled',
+            title: 'Two-factor authentication enabled',
             description:
-                'Two-factor authentication is now enabled. Scan the QR code or enter the setup key in your authenticator app.',
-            buttonText: 'Close',
+                'Add this account to your authenticator app before closing this window.',
+            buttonText: 'Done',
         };
     }
 
     if (showVerificationStep.value) {
         return {
-            title: 'Verify Authentication Code',
-            description: 'Enter the 6-digit code from your authenticator app',
-            buttonText: 'Continue',
+            title: 'Verify your authenticator',
+            description:
+                'Enter the six-digit code from your authenticator app to finish setup.',
+            buttonText: 'Verify and enable',
         };
     }
 
     return {
-        title: 'Enable Two-Factor Authentication',
+        title: 'Set up your authenticator',
         description:
-            'To finish enabling two-factor authentication, scan the QR code or enter the setup key in your authenticator app',
+            'Open your authenticator app and add a new account by scanning this QR code or entering the setup key.',
         buttonText: 'Continue',
     };
 });
 
-const handleModalNextStep = () => {
-    if (props.requiresConfirmation) {
+const loadSetupData = async () => {
+    if (setupLoading.value) return;
+
+    setupLoading.value = true;
+    try {
+        await fetchSetupData();
+    } finally {
+        setupLoading.value = false;
+    }
+};
+
+const handleModalNextStep = async () => {
+    if (props.requiresConfirmation && !props.twoFactorEnabled) {
         showVerificationStep.value = true;
-
-        nextTick(() => {
-            pinInputContainerRef.value?.querySelector('input')?.focus();
-        });
-
+        await nextTick();
+        pinInputContainerRef.value
+            ?.querySelector<HTMLInputElement>('input:not([type=hidden])')
+            ?.focus();
         return;
     }
 
@@ -95,14 +111,14 @@ const resetModalState = () => {
 
 watch(
     () => isOpen.value,
-    async (isOpen) => {
-        if (!isOpen) {
+    async (open) => {
+        if (!open) {
             resetModalState();
             return;
         }
 
-        if (!qrCodeSvg.value) {
-            await fetchSetupData();
+        if (!hasSetupData.value) {
+            await loadSetupData();
         }
     },
 );
@@ -110,187 +126,190 @@ watch(
 
 <template>
     <Dialog :open="isOpen" @update:open="isOpen = $event">
-        <DialogContent class="sm:max-w-md">
-            <DialogHeader class="flex items-center justify-center">
+        <DialogContent
+            class="max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 sm:max-w-md sm:p-6"
+        >
+            <DialogHeader class="gap-3 pr-7 text-left">
                 <div
-                    class="mb-3 w-auto rounded-full border border-border bg-card p-0.5 shadow-sm"
+                    class="flex size-11 items-center justify-center rounded-lg border bg-muted text-foreground"
                 >
-                    <div
-                        class="relative overflow-hidden rounded-full border border-border bg-muted p-2.5"
-                    >
-                        <div
-                            class="absolute inset-0 grid grid-cols-5 opacity-50"
-                        >
-                            <div
-                                v-for="i in 5"
-                                :key="`col-${i}`"
-                                class="border-r border-border last:border-r-0"
-                            />
-                        </div>
-                        <div
-                            class="absolute inset-0 grid grid-rows-5 opacity-50"
-                        >
-                            <div
-                                v-for="i in 5"
-                                :key="`row-${i}`"
-                                class="border-b border-border last:border-b-0"
-                            />
-                        </div>
-                        <ScanLine
-                            class="relative z-20 size-6 text-foreground"
-                        />
-                    </div>
+                    <component
+                        :is="
+                            showVerificationStep || twoFactorEnabled
+                                ? ShieldCheck
+                                : ScanLine
+                        "
+                        class="size-5"
+                        aria-hidden="true"
+                    />
+                </div>
+                <div
+                    v-if="requiresConfirmation && !twoFactorEnabled"
+                    class="flex items-center gap-2 text-xs font-medium text-muted-foreground"
+                >
+                    <span>Step {{ showVerificationStep ? 2 : 1 }} of 2</span>
+                    <span aria-hidden="true" class="h-px flex-1 bg-border" />
                 </div>
                 <DialogTitle>{{ modalConfig.title }}</DialogTitle>
-                <DialogDescription class="text-center">
-                    {{ modalConfig.description }}
-                </DialogDescription>
+                <DialogDescription>{{
+                    modalConfig.description
+                }}</DialogDescription>
             </DialogHeader>
 
             <div
-                class="relative flex w-auto flex-col items-center justify-center space-y-5"
+                v-if="!showVerificationStep"
+                class="space-y-5"
+                :aria-busy="setupLoading"
             >
-                <template v-if="!showVerificationStep">
-                    <AlertError v-if="errors?.length" :errors="errors" />
-                    <template v-else>
-                        <div
-                            class="relative mx-auto flex max-w-md items-center overflow-hidden"
-                        >
-                            <div
-                                class="relative mx-auto aspect-square w-64 overflow-hidden rounded-lg border border-border"
-                            >
-                                <div
-                                    v-if="!qrCodeSvg"
-                                    class="absolute inset-0 z-10 flex aspect-square h-auto w-full animate-pulse items-center justify-center bg-background"
-                                >
-                                    <Spinner class="size-6" />
-                                </div>
-                                <div
-                                    v-else
-                                    class="relative z-10 overflow-hidden border p-5"
-                                >
-                                    <div
-                                        v-html="qrCodeSvg"
-                                        class="flex aspect-square size-full items-center justify-center"
-                                        :style="{
-                                            filter:
-                                                resolvedAppearance === 'dark'
-                                                    ? 'invert(1) brightness(1.5)'
-                                                    : undefined,
-                                        }"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="flex w-full items-center space-x-5">
-                            <Button class="w-full" @click="handleModalNextStep">
-                                {{ modalConfig.buttonText }}
-                            </Button>
-                        </div>
-
-                        <div
-                            class="relative flex w-full items-center justify-center"
-                        >
-                            <div
-                                class="absolute inset-0 top-1/2 h-px w-full bg-border"
-                            />
-                            <span class="relative bg-card px-2 py-1"
-                                >or, enter the code manually</span
-                            >
-                        </div>
-
-                        <div
-                            class="flex w-full items-center justify-center space-x-2"
-                        >
-                            <div
-                                class="flex w-full items-stretch overflow-hidden rounded-xl border border-border"
-                            >
-                                <div
-                                    v-if="!manualSetupKey"
-                                    class="flex h-full w-full items-center justify-center bg-muted p-3"
-                                >
-                                    <Spinner />
-                                </div>
-                                <template v-else>
-                                    <input
-                                        type="text"
-                                        readonly
-                                        :value="manualSetupKey"
-                                        class="h-full w-full bg-background p-3 text-foreground"
-                                    />
-                                    <button
-                                        @click="copy(manualSetupKey || '')"
-                                        class="relative block h-auto border-l border-border px-3 hover:bg-muted"
-                                    >
-                                        <Check
-                                            v-if="copied"
-                                            class="w-4 text-green-500"
-                                        />
-                                        <Copy v-else class="w-4" />
-                                    </button>
-                                </template>
-                            </div>
-                        </div>
-                    </template>
-                </template>
-
-                <template v-else>
-                    <Form
-                        v-bind="confirm.form()"
-                        error-bag="confirmTwoFactorAuthentication"
-                        reset-on-error
-                        @finish="code = ''"
-                        @success="isOpen = false"
-                        v-slot="{ errors, processing }"
+                <div
+                    v-if="setupLoading || (!hasSetupData && !errors.length)"
+                    class="grid min-h-48 place-content-center gap-2 rounded-lg border bg-muted/40 text-center text-sm text-muted-foreground"
+                    role="status"
+                >
+                    <Spinner class="mx-auto size-5" />
+                    Loading authenticator setup…
+                </div>
+                <div v-else-if="errors.length" class="space-y-3">
+                    <AlertError :errors="errors" />
+                    <Button
+                        class="w-full"
+                        variant="outline"
+                        type="button"
+                        @click="loadSetupData"
                     >
-                        <input type="hidden" name="code" :value="code" />
-                        <div
-                            ref="pinInputContainerRef"
-                            class="relative w-full space-y-3"
-                        >
+                        Try again
+                    </Button>
+                </div>
+                <template v-else>
+                    <!-- Keep the QR code on white in both themes for reliable scanning. -->
+                    <div
+                        class="grid place-items-center rounded-lg border bg-muted/40 p-3"
+                    >
+                        <div class="w-full max-w-52 rounded-md bg-white p-3">
                             <div
-                                class="flex w-full flex-col items-center justify-center space-y-3 py-2"
-                            >
-                                <InputOTP
-                                    id="otp"
-                                    v-model="code"
-                                    :maxlength="6"
-                                    :disabled="processing"
-                                >
-                                    <InputOTPGroup>
-                                        <InputOTPSlot
-                                            v-for="index in 6"
-                                            :key="index"
-                                            :index="index - 1"
-                                        />
-                                    </InputOTPGroup>
-                                </InputOTP>
-                                <InputError :message="errors.code" />
-                            </div>
-
-                            <div class="flex w-full items-center space-x-5">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    class="w-auto flex-1"
-                                    @click="showVerificationStep = false"
-                                    :disabled="processing"
-                                >
-                                    Back
-                                </Button>
-                                <Button
-                                    type="submit"
-                                    class="w-auto flex-1"
-                                    :disabled="processing || code.length < 6"
-                                >
-                                    Confirm
-                                </Button>
-                            </div>
+                                v-html="qrCodeSvg"
+                                role="img"
+                                aria-label="Authenticator setup QR code"
+                                class="mx-auto aspect-square [&_svg]:size-full"
+                            />
                         </div>
-                    </Form>
+                    </div>
+
+                    <div class="space-y-2">
+                        <Label for="setup-key">Can't scan the QR code?</Label>
+                        <p class="text-xs text-muted-foreground">
+                            Enter this key manually in your authenticator app.
+                            Keep it private.
+                        </p>
+                        <div class="flex items-center gap-2">
+                            <Input
+                                id="setup-key"
+                                type="text"
+                                readonly
+                                :model-value="manualSetupKey ?? ''"
+                                class="min-w-0 flex-1 font-mono text-xs"
+                            />
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                :aria-label="
+                                    copied
+                                        ? 'Setup key copied'
+                                        : 'Copy setup key'
+                                "
+                                @click="copy(manualSetupKey || '')"
+                            >
+                                <Check
+                                    v-if="copied"
+                                    aria-hidden="true"
+                                    class="text-emerald-600 dark:text-emerald-400"
+                                />
+                                <Copy v-else aria-hidden="true" />
+                            </Button>
+                            <span class="sr-only" role="status">{{
+                                copied ? 'Setup key copied' : ''
+                            }}</span>
+                        </div>
+                    </div>
+
+                    <Button
+                        class="w-full"
+                        type="button"
+                        @click="handleModalNextStep"
+                    >
+                        {{ modalConfig.buttonText }}
+                    </Button>
                 </template>
             </div>
+
+            <Form
+                v-else
+                v-bind="confirm.form()"
+                error-bag="confirmTwoFactorAuthentication"
+                reset-on-error
+                @finish="code = ''"
+                @success="isOpen = false"
+                v-slot="{ errors, processing }"
+            >
+                <div ref="pinInputContainerRef" class="space-y-5">
+                    <input type="hidden" name="code" :value="code" />
+                    <div class="space-y-3 text-center">
+                        <Label for="setup-otp" class="justify-center"
+                            >Authentication code</Label
+                        >
+                        <div class="flex justify-center">
+                            <InputOTP
+                                id="setup-otp"
+                                v-model="code"
+                                :maxlength="6"
+                                :disabled="processing"
+                                autocomplete="one-time-code"
+                                inputmode="numeric"
+                                pattern="^[0-9]*$"
+                                :aria-invalid="!!errors.code"
+                                aria-describedby="setup-otp-error"
+                            >
+                                <InputOTPGroup>
+                                    <InputOTPSlot
+                                        v-for="index in 6"
+                                        :key="index"
+                                        :index="index - 1"
+                                        class="h-11 w-7 text-lg font-medium tabular-nums min-[380px]:w-9 sm:w-10"
+                                    />
+                                </InputOTPGroup>
+                            </InputOTP>
+                        </div>
+                        <InputError
+                            id="setup-otp-error"
+                            role="alert"
+                            :message="errors.code"
+                        />
+                    </div>
+                    <div class="flex flex-col-reverse gap-2 sm:flex-row">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            class="flex-1"
+                            @click="
+                                showVerificationStep = false;
+                                code = '';
+                            "
+                            :disabled="processing"
+                        >
+                            Back
+                        </Button>
+                        <Button
+                            type="submit"
+                            class="flex-1"
+                            :disabled="processing || code.length !== 6"
+                        >
+                            <Spinner v-if="processing" />
+                            {{ modalConfig.buttonText }}
+                        </Button>
+                    </div>
+                </div>
+            </Form>
         </DialogContent>
     </Dialog>
 </template>
