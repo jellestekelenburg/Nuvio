@@ -134,7 +134,6 @@ onUnmounted(() => {
 function reloadFiles() {
     router.reload({
         only: ['files', 'folder', 'ancestors'],
-        preserveScroll: true,
     });
 }
 

@@ -1,15 +1,15 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/vue-starter-kit",
+    "name": "jellestekelenburg/nuvio",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "A Laravel and Vue file manager for private cloud storage.",
     "keywords": [
         "laravel",
         "framework"
     ],
     "license": "MIT",
     "require": {
-        "php": "^8.3",
+        "php": "^8.4.1",
         "ext-zip": "*",
         "inertiajs/inertia-laravel": "^2.0",
         "kalnoy/nestedset": "^7.0",
@@ -104,6 +104,9 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "platform": {
+            "php": "8.4.1"
         }
     },
     "minimum-stability": "stable",

@@ -77,7 +77,6 @@ function rename() {
             router.reload({
                 only: ['files', 'folder', 'ancestors'],
                 preserveUrl: true,
-                preserveScroll: true,
             });
         },
     });

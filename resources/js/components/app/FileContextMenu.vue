@@ -10,9 +10,7 @@ import { ref, watch } from 'vue';
 import CreateNewMenuContent from './CreateNewMenuContent.vue';
 
 const emit = defineEmits<{
-    (event: 'rename'): void;
-    (event: 'details'): void;
-    (event: 'create-folder'): void;
+    (event: 'rename' | 'details' | 'create-folder'): void;
 }>();
 const isOpen = ref(false);
 const pendingAction = ref<'rename' | 'create-folder' | 'details' | null>(null);

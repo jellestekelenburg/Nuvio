@@ -83,10 +83,10 @@ final class S3MultipartUploadService
             'Key' => $key,
             'UploadId' => $s3UploadId,
             'MultipartUpload' => [
-                'Parts' => collect($parts)->map(fn (array $part) => [
+                'Parts' => array_map(fn (array $part): array => [
                     'PartNumber' => (int) $part['part_number'],
                     'ETag' => trim((string) $part['etag']),
-                ])->values()->all(),
+                ], $parts),
             ],
         ]);
     }

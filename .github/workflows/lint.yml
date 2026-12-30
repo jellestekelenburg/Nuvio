@@ -2,48 +2,53 @@ name: linter
 
 on:
   push:
-    branches:
-      - develop
-      - main
-      - master
-      - workos
+    branches: [development, develop, main, master, workos]
   pull_request:
-    branches:
-      - develop
-      - main
-      - master
-      - workos
+    branches: [development, develop, main, master, workos]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   quality:
     runs-on: ubuntu-latest
+    env:
+      CACHE_STORE: array
+      BROADCAST_CONNECTION: 'null'
+      NIGHTWATCH_ENABLED: 'false'
     steps:
       - uses: actions/checkout@v6
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-
-      - name: Install Dependencies
+          extensions: zip
+          tools: composer:v2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install locked dependencies
         run: |
-          composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
-          npm install
-
-      - name: Run Pint
-        run: composer lint
-
-      - name: Format Frontend
-        run: npm run format
-
-      - name: Lint Frontend
-        run: npm run lint
-
-      # - name: Commit Changes
-      #   uses: stefanzweifel/git-auto-commit-action@v7
-      #   with:
-      #     commit_message: fix code style
-      #     commit_options: '--no-verify'
+          composer install --no-interaction --no-scripts --prefer-dist
+          npm ci
+      - name: Validate Composer manifest
+        run: composer validate --strict --no-check-publish
+      - name: Initialize application and generate route types
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan wayfinder:generate --with-form
+      - name: PHP formatting
+        run: composer test:lint
+      - name: PHP static analysis
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=768M
+      - name: Frontend formatting
+        run: npm run format:check
+      - name: Frontend lint
+        run: npx eslint .
+      - name: Frontend type check
+        run: npx vue-tsc --noEmit
+      - name: Composer audit
+        run: composer audit --locked --abandoned=fail
+      - name: npm audit
+        run: npm audit --audit-level=high

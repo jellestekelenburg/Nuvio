@@ -23,7 +23,7 @@ const props = defineProps<{
 
 const emit = defineEmits(['delete']);
 const showModal = ref(false);
-const page = usePage();
+const page = usePage<{ folder?: { id: number } | null }>();
 const deleteFilesForm = useForm<{
     all: boolean;
     ids: Array<number | string>;
@@ -92,7 +92,9 @@ function onDeleteConfirm() {
         >
             <DialogHeader>
                 <DialogTitle>Are you sure?</DialogTitle>
-                <p class="text-base mt-1 mb-3 text-current/70">All files and folder will be moved to your trash bin.</p>
+                <p class="mt-1 mb-3 text-base text-current/70">
+                    All files and folder will be moved to your trash bin.
+                </p>
             </DialogHeader>
 
             <DialogFooter>
