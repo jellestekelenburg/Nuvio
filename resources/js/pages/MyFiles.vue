@@ -21,8 +21,10 @@ import MoveFilesButton from '@/components/app/MoveFilesButton.vue';
 import RenameFileModal from '@/components/app/RenameFileModal.vue';
 import { Checkbox } from '@/components/ui/checkbox';
 import { httpGet } from '@/composables/httpHelper';
+import { useFileDragMove } from '@/composables/useFileDragMove';
 import { useFileSelection } from '@/composables/useFileSelection';
 import FileLayout from '@/layouts/FileLayout.vue';
+import type { FileDropTarget } from '@/lib/file-drag-move';
 import type { File } from '@/lib/types';
 import { myFiles } from '@/routes';
 
@@ -100,6 +102,7 @@ const {
     isSelected,
     toggle: toggleFileSelect,
     clear: clearSelection,
+    selectionForAction,
 } = useFileSelection(selectableFiles, totalFiles);
 
 const isLoadingMore = ref(false);
@@ -110,6 +113,20 @@ const selectedFile = ref<FileListItem | null>(null);
 const sort = computed(() => props.sort);
 
 const currentFolderId = computed(() => props.folder?.id ?? null);
+const {
+    activeDropTargetId,
+    processing: moveProcessing,
+    startDrag,
+    clearDrag,
+    dragOver: dragOverTarget,
+    dragLeave: leaveDropTarget,
+    drop: dropOnTarget,
+} = useFileDragMove(currentFolderId, clearSelection);
+
+function childDropTarget(file: FileListItem): FileDropTarget | null {
+    return file.is_folder ? { id: file.id, kind: 'child' } : null;
+}
+
 let observer: IntersectionObserver | null = null;
 
 function openFolder(file: FileListItem): void {
@@ -133,6 +150,7 @@ function replaceFilesFromProps() {
         next: props.files.links.next,
     };
 
+    clearDrag();
     clearSelection();
 
     nextTick(loadMoreIfNeeded);
@@ -412,6 +430,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
     observer?.disconnect();
+    clearDrag();
 });
 </script>
 
@@ -426,7 +445,19 @@ onBeforeUnmount(() => {
             <div
                 class="flex shrink-0 items-center justify-between border-b border-file-border bg-file-toolbar px-4"
             >
-                <BreadCrumbs :ancestors="ancestors"></BreadCrumbs>
+                <BreadCrumbs
+                    :ancestors="ancestors"
+                    :active-drop-target-id="activeDropTargetId"
+                    @target-drag-over="
+                        (event, id) =>
+                            dragOverTarget(event, { id, kind: 'ancestor' })
+                    "
+                    @target-drag-leave="leaveDropTarget"
+                    @target-drop="
+                        (event, id) =>
+                            dropOnTarget(event, { id, kind: 'ancestor' })
+                    "
+                />
                 <div class="inline-flex gap-x-2">
                     <MoveFilesButton
                         :selection="selection"
@@ -453,14 +484,27 @@ onBeforeUnmount(() => {
 
             <CreateNewContextMenu @create-folder="showCreateFolderModal">
                 <div ref="scrollContainer" class="min-h-0 flex-1 overflow-auto">
-                    <table class="relative min-w-full">
+                    <p class="sr-only" id="file-move-hint">
+                        Drag items onto a folder or a breadcrumb to move them.
+                        Select items and use Move to for a keyboard or touch
+                        alternative.
+                    </p>
+                    <p class="sr-only" role="status">
+                        {{ moveProcessing ? 'Moving items' : '' }}
+                    </p>
+                    <table
+                        class="relative min-w-full"
+                        aria-describedby="file-move-hint"
+                    >
                         <thead class="border-b border-file-border">
                             <tr>
                                 <th
                                     class="sticky top-0 z-10 w-6 bg-file-table-header py-4 ps-6 text-start text-sm font-medium"
                                 >
-                                    <Checkbox v-model="selectAllState">
-                                    </Checkbox>
+                                    <Checkbox
+                                        v-model="selectAllState"
+                                        aria-label="Select all files and folders"
+                                    />
                                 </th>
                                 <th
                                     v-for="(item, code) in table"
@@ -514,6 +558,29 @@ onBeforeUnmount(() => {
                                 <tr
                                     :data-index="index"
                                     :data-key="file.id"
+                                    :draggable="!moveProcessing"
+                                    @dragstart="
+                                        startDrag(
+                                            $event,
+                                            selectionForAction(file),
+                                        )
+                                    "
+                                    @dragend="clearDrag"
+                                    @dragover="
+                                        dragOverTarget(
+                                            $event,
+                                            childDropTarget(file),
+                                        )
+                                    "
+                                    @dragleave="
+                                        leaveDropTarget($event, file.id)
+                                    "
+                                    @drop="
+                                        dropOnTarget(
+                                            $event,
+                                            childDropTarget(file),
+                                        )
+                                    "
                                     @dblclick="openFolder(file)"
                                     @click="
                                         toggleFileSelect(
@@ -524,9 +591,11 @@ onBeforeUnmount(() => {
                                     "
                                     class="cursor-pointer border-file-border transition duration-300 ease-in-out select-none not-last:border-b"
                                     :class="
-                                        isSelected(file)
-                                            ? 'bg-file-row-selected hover:bg-file-row-selected-hover'
-                                            : 'bg-file-row hover:bg-file-row-hover'
+                                        activeDropTargetId === file.id
+                                            ? 'bg-file-row-selected-hover outline-2 -outline-offset-2 outline-primary'
+                                            : isSelected(file)
+                                              ? 'bg-file-row-selected hover:bg-file-row-selected-hover'
+                                              : 'bg-file-row hover:bg-file-row-hover'
                                     "
                                 >
                                     <td
@@ -534,6 +603,7 @@ onBeforeUnmount(() => {
                                     >
                                         <Checkbox
                                             :model-value="isSelected(file)"
+                                            :aria-label="`Select ${file.name}`"
                                         />
                                     </td>
                                     <td

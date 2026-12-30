@@ -11,6 +11,7 @@ import {
     showErrorNotification,
     showSuccessNotification,
 } from '@/composables/event-bus';
+import { isExternalFileDrag, isFileMoveDrag } from '@/lib/file-drag-move';
 import { uploadErrorMessage } from '@/lib/uploads/errors';
 import type { UploadPlanResponse, UploadQueueItem } from '@/lib/uploads/types';
 import { uploadSelection } from '@/lib/uploads/uploadOrchestrator';
@@ -51,13 +52,39 @@ const showUploadPanel = computed(
     () => uploadState.value !== 'idle' && uploadQueue.value.length > 0,
 );
 
-function onDragOver() {
-    dragOver.value = true;
+function onDragOver(event: DragEvent) {
+    event.preventDefault();
+
+    // Internal drags reaching the layout are outside a valid move target.
+    if (event.dataTransfer && isFileMoveDrag(event.dataTransfer)) {
+        event.dataTransfer.dropEffect = 'none';
+        return;
+    }
+
+    if (isExternalFileDrag(event.dataTransfer)) {
+        dragOver.value = true;
+    }
 }
-function onDragLeave() {
+
+function onDragLeave(event: DragEvent) {
+    if (
+        event.currentTarget instanceof Node &&
+        event.relatedTarget instanceof Node &&
+        event.currentTarget.contains(event.relatedTarget)
+    ) {
+        return;
+    }
+
     dragOver.value = false;
 }
+
 function handleDrop(ev: DragEvent) {
+    ev.preventDefault();
+
+    if (!isExternalFileDrag(ev.dataTransfer)) {
+        return;
+    }
+
     dragOver.value = false;
     const files = ev.dataTransfer?.files;
 
@@ -149,9 +176,9 @@ function resetUploadPanel() {
 <template>
     <SidebarInset
         :class="[className, dragOver ? 'justify-center' : '']"
-        @drop.prevent="handleDrop"
-        @dragover.prevent="onDragOver"
-        @dragleave.prevent="onDragLeave"
+        @drop="handleDrop"
+        @dragover="onDragOver"
+        @dragleave="onDragLeave"
     >
         <template v-if="dragOver">
             <div class="flex w-full items-center justify-center">
